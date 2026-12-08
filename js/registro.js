@@ -107,6 +107,10 @@ export function renderFormularioRegistro(
     avisoExito.hidden = true;
   }
 
+  const avisoError = crearElemento('div', 'mensaje-error-general');
+  avisoError.setAttribute('role', 'alert');
+  avisoError.hidden = true;
+
   const formulario = crearElemento('form', 'formulario-panel');
   formulario.noValidate = true;
 
@@ -299,9 +303,11 @@ export function renderFormularioRegistro(
     acciones.append(btnCancelar);
   }
 
-  formulario.addEventListener('submit', (e) => {
+  formulario.addEventListener('submit', async (e) => {
     e.preventDefault();
     avisoExito.hidden = true;
+    avisoError.hidden = true;
+    avisoError.textContent = '';
 
     let primerCampoConError = null;
 
@@ -325,19 +331,31 @@ export function renderFormularioRegistro(
       condicionesAceptadas: Boolean(campoCondiciones.input.checked)
     };
 
-    let textoExito;
-    if (esEdicion) {
-      actualizar('usuarios', usuarioAEditar.id, datosUsuario);
-      textoExito = `Usuario "${datosUsuario.usuario}" actualizado correctamente.`;
-    } else {
-      crear('usuarios', datosUsuario);
-      textoExito = `Usuario "${datosUsuario.usuario}" registrado correctamente.`;
-    }
+    const textoOriginalBoton = btnEnviar.textContent;
+    btnEnviar.disabled = true;
+    btnEnviar.textContent = 'Guardando...';
 
-    if (onGuardado) {
-      onGuardado(textoExito);
-    } else {
-      renderFormularioRegistro(contenedor, { mensajeExito: textoExito });
+    try {
+      let textoExito;
+      if (esEdicion) {
+        await actualizar('usuarios', usuarioAEditar.id, datosUsuario);
+        textoExito = `Usuario "${datosUsuario.usuario}" actualizado correctamente.`;
+      } else {
+        await crear('usuarios', datosUsuario);
+        textoExito = `Usuario "${datosUsuario.usuario}" registrado correctamente.`;
+      }
+
+      if (onGuardado) {
+        onGuardado(textoExito);
+      } else {
+        renderFormularioRegistro(contenedor, { mensajeExito: textoExito });
+      }
+    } catch {
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = textoOriginalBoton;
+      avisoError.textContent =
+        'No se pudo conectar con el servidor para guardar el usuario. Comprueba que la API esté activa e inténtalo de nuevo.';
+      avisoError.hidden = false;
     }
   });
 
@@ -351,5 +369,5 @@ export function renderFormularioRegistro(
     acciones
   );
 
-  contenedor.append(cabecera, avisoExito, formulario);
+  contenedor.append(cabecera, avisoExito, avisoError, formulario);
 }

@@ -1,81 +1,89 @@
-import { campanas, personajes } from './datos.js';
+const URL_API = 'http://localhost:3000';
+const CLAVE_ULTIMO_CONTACTO = 'dnd_ultimo_contacto';
 
-const PREFIJO = 'dnd_';
+export async function obtenerTodos(coleccion, parametros = null) {
+  const consulta = parametros && parametros.toString() ? `?${parametros.toString()}` : '';
+  const respuesta = await fetch(`${URL_API}/${coleccion}${consulta}`, {
+    method: 'GET'
+  });
 
-function clave(coleccion) {
-  return `${PREFIJO}${coleccion}`;
-}
-
-function guardarColeccion(coleccion, lista) {
-  localStorage.setItem(clave(coleccion), JSON.stringify(lista));
-}
-
-function inicializarDatos() {
-  if (!localStorage.getItem(clave('campanas'))) {
-    guardarColeccion('campanas', campanas);
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al obtener ${coleccion}.`);
   }
-  if (!localStorage.getItem(clave('personajes'))) {
-    guardarColeccion('personajes', personajes);
+
+  return respuesta.json();
+}
+
+export async function obtenerPorId(coleccion, id) {
+  const respuesta = await fetch(`${URL_API}/${coleccion}/${id}`, {
+    method: 'GET'
+  });
+
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al obtener el registro ${id} de ${coleccion}.`);
   }
+
+  return respuesta.json();
 }
 
-inicializarDatos();
+export async function crear(coleccion, dato) {
+  const respuesta = await fetch(`${URL_API}/${coleccion}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dato)
+  });
 
-export function obtenerTodos(coleccion) {
-  const texto = localStorage.getItem(clave(coleccion));
-  if (!texto) {
-    return [];
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al crear en ${coleccion}.`);
   }
-  return JSON.parse(texto);
+
+  return respuesta.json();
 }
 
-export function obtenerPorId(coleccion, id) {
-  const lista = obtenerTodos(coleccion);
-  return lista.find((item) => item.id === id) || null;
-}
+export async function actualizar(coleccion, id, dato) {
+  const respuesta = await fetch(`${URL_API}/${coleccion}/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dato)
+  });
 
-export function crear(coleccion, dato) {
-  const lista = obtenerTodos(coleccion);
-  const nuevoElemento = {
-    ...dato,
-    id: Date.now()
-  };
-  lista.push(nuevoElemento);
-  guardarColeccion(coleccion, lista);
-  return nuevoElemento;
-}
-
-export function actualizar(coleccion, id, dato) {
-  const lista = obtenerTodos(coleccion);
-  const indice = lista.findIndex((item) => item.id === id);
-  if (indice === -1) {
-    return null;
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al actualizar el registro ${id} en ${coleccion}.`);
   }
-  lista[indice] = {
-    ...lista[indice],
-    ...dato,
-    id
-  };
-  guardarColeccion(coleccion, lista);
-  return lista[indice];
+
+  return respuesta.json();
 }
 
-export function borrar(coleccion, id) {
-  const lista = obtenerTodos(coleccion);
-  const nuevaLista = lista.filter((item) => item.id !== id);
-  if (nuevaLista.length === lista.length) {
-    return false;
+export async function borrar(coleccion, id) {
+  const respuesta = await fetch(`${URL_API}/${coleccion}/${id}`, {
+    method: 'DELETE'
+  });
+
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al borrar el registro ${id} en ${coleccion}.`);
   }
-  guardarColeccion(coleccion, nuevaLista);
+
   return true;
 }
 
+export async function obtenerTexto(ruta) {
+  const respuesta = await fetch(ruta, {
+    method: 'GET'
+  });
+
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al cargar ${ruta}.`);
+  }
+
+  return respuesta.text();
+}
+
 export function guardarUltimoContacto({ nombre, email }) {
-  localStorage.setItem(clave('ultimo_contacto'), JSON.stringify({ nombre, email }));
+  localStorage.setItem(CLAVE_ULTIMO_CONTACTO, JSON.stringify({ nombre, email }));
 }
 
 export function obtenerUltimoContacto() {
-  const texto = localStorage.getItem(clave('ultimo_contacto'));
+  const texto = localStorage.getItem(CLAVE_ULTIMO_CONTACTO);
   if (!texto) {
     return null;
   }

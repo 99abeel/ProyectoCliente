@@ -1,0 +1,23 @@
+GUÍA RÁPIDA — D&D SOLO ADVENTURE
+================================
+
+Bienvenido a D&D Solo Adventure Platform. Aquí tienes un resumen de cómo usar la aplicación:
+
+1. CAMPAÑAS
+   - Consulta el listado completo de aventuras disponibles.
+   - Pulsa «Ver detalle» en cualquier tarjeta para ver su sinopsis, nivel recomendado,
+     duración estimada, el personaje asignado y otras aventuras del mismo personaje.
+
+2. REGISTRO Y USUARIOS
+   - Crea tu perfil de aventurero desde la pestaña «Registro» (edad mínima: 14 años).
+   - En «Usuarios» puedes ver los perfiles guardados, editarlos o borrarlos.
+   - Por seguridad, la contraseña nunca se almacena en la base de datos de pruebas.
+
+3. CONTACTO Y MENSAJES
+   - Si encuentras un fallo en una partida o tienes dudas sobre reglas, escríbenos desde «Contacto».
+   - Si marcas «Prefiero que me llaméis», deberás indicar un teléfono español válido de 9 dígitos.
+   - Tus mensajes enviados aparecen en la pestaña «Mensajes».
+
+4. SERVIDOR LOCAL (API)
+   - Todos los datos se cargan y guardan en el servidor local (json-server en http://localhost:3000).
+   - Si el servidor está apagado, la aplicación te mostrará un aviso de error sin perder lo que estés escribiendo.

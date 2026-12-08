@@ -1,11 +1,16 @@
-import { obtenerTodos, obtenerPorId, borrar } from './almacen.js';
-import { renderListado, renderDetalle } from './ui.js';
+import { obtenerTodos, obtenerPorId, borrar, obtenerTexto } from './almacen.js';
+import {
+  renderListado,
+  renderDetalle,
+  renderCargando,
+  renderError,
+  renderAyuda
+} from './ui.js';
 import { renderFormularioRegistro } from './registro.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderFormularioContacto } from './contacto.js';
 import { renderMensajes } from './mensajes.js';
 import { filtrarDificultad } from './filtro.js';
-
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-vista]');
@@ -23,43 +28,40 @@ function actualizarMenuActivo(vista) {
   });
 }
 
-function mostrarListado() {
-  const campanas = obtenerTodos('campanas');
-  const filtradas = filtrarDificultad(campanas, dificultadActual);
+async function mostrarListado() {
+  renderCargando(app, 'Cargando campañas...');
+  try {
+    const campanas = await obtenerTodos('campanas');
+    const filtradas = filtrarDificultad(campanas, dificultadActual);
 
-  renderListado(app, filtradas, mostrarDetalle, dificultadActual, (nuevaDificultad) => {
-    dificultadActual = nuevaDificultad;
-    mostrarListado();
-  });
-}
-   
-  
-
-function mostrarDetalle(idCampana) {
-  const campana = obtenerPorId('campanas', idCampana);
-  if (!campana) {
-    return;
+    renderListado(app, filtradas, mostrarDetalle, dificultadActual, (nuevaDificultad) => {
+      dificultadActual = nuevaDificultad;
+      mostrarListado();
+    });
+  } catch {
+    renderError(
+      app,
+      'No se pudieron cargar las campañas. Comprueba que json-server esté en marcha (npm run api).',
+      mostrarListado
+    );
   }
-
-  const personaje = obtenerPorId('personajes', campana.personajeId);
-  const campanas = obtenerTodos('campanas')
-  renderDetalle(app, campana, personaje, mostrarListado, campanas);
 }
 
-function navegar(vista) {
-  vistaActual = vista;
-  actualizarMenuActivo(vistaActual);
-
-  if (vista === 'campanas') {
-    mostrarListado();
-  } else if (vista === 'registro') {
-    mostrarRegistro();
-  } else if (vista === 'usuarios') {
-    mostrarUsuarios();
-  } else if (vista === 'contacto') {
-    mostrarContacto();
-  } else if (vista === 'mensajes') {
-    mostrarMensajes();
+async function mostrarDetalle(idCampana) {
+  renderCargando(app, 'Cargando detalle de la campaña...');
+  try {
+    const campana = await obtenerPorId('campanas', idCampana);
+    const [personaje, campanas] = await Promise.all([
+      obtenerPorId('personajes', campana.personajeId),
+      obtenerTodos('campanas')
+    ]);
+    renderDetalle(app, campana, personaje, mostrarListado, campanas);
+  } catch {
+    renderError(
+      app,
+      'No se pudo cargar el detalle de la campaña. Comprueba que el servidor esté activo.',
+      () => mostrarDetalle(idCampana)
+    );
   }
 }
 
@@ -78,19 +80,23 @@ function mostrarRegistro(mensajeExito = '') {
   });
 }
 
-function mostrarUsuarios() {
-  const usuarios = obtenerTodos('usuarios');
+function pintarUsuarios(usuarios, mensajeError = '') {
   renderUsuarios(app, usuarios, {
-    onEditar: (id) => {
-      const usuario = obtenerPorId('usuarios', id);
-      if (!usuario) {
-        return;
+    mensajeError,
+    onEditar: async (id) => {
+      try {
+        const usuario = await obtenerPorId('usuarios', id);
+        usuarioEnEdicion = usuario;
+        navegar('registro');
+      } catch {
+        pintarUsuarios(
+          usuarios,
+          'No se pudo cargar el usuario para editar porque el servidor no responde.'
+        );
       }
-      usuarioEnEdicion = usuario;
-      navegar('registro');
     },
-    onBorrar: (id) => {
-      const usuario = obtenerPorId('usuarios', id);
+    onBorrar: async (id) => {
+      const usuario = usuarios.find((u) => u.id === id);
       if (!usuario) {
         return;
       }
@@ -98,24 +104,45 @@ function mostrarUsuarios() {
       if (!confirmado) {
         return;
       }
-      borrar('usuarios', id);
-      if (usuarioEnEdicion && usuarioEnEdicion.id === id) {
-        usuarioEnEdicion = null;
+      try {
+        await borrar('usuarios', id);
+        if (usuarioEnEdicion && usuarioEnEdicion.id === id) {
+          usuarioEnEdicion = null;
+        }
+        await mostrarUsuarios();
+      } catch {
+        pintarUsuarios(
+          usuarios,
+          `No se pudo borrar al usuario "${usuario.usuario}". Comprueba que el servidor esté activo.`
+        );
       }
-      mostrarUsuarios();
     }
   });
+}
+
+async function mostrarUsuarios(mensajeError = '') {
+  renderCargando(app, 'Cargando usuarios...');
+  try {
+    const usuarios = await obtenerTodos('usuarios');
+    pintarUsuarios(usuarios, mensajeError);
+  } catch {
+    renderError(
+      app,
+      'No se pudieron cargar los usuarios. Comprueba que json-server esté en marcha (npm run api).',
+      () => mostrarUsuarios()
+    );
+  }
 }
 
 function mostrarContacto() {
   renderFormularioContacto(app);
 }
 
-function mostrarMensajes() {
-  const mensajes = obtenerTodos('mensajes');
+function pintarMensajes(mensajes, mensajeError = '') {
   renderMensajes(app, mensajes, {
-    onBorrar: (id) => {
-      const mensaje = obtenerPorId('mensajes', id);
+    mensajeError,
+    onBorrar: async (id) => {
+      const mensaje = mensajes.find((m) => m.id === id);
       if (!mensaje) {
         return;
       }
@@ -123,10 +150,64 @@ function mostrarMensajes() {
       if (!confirmado) {
         return;
       }
-      borrar('mensajes', id);
-      mostrarMensajes();
+      try {
+        await borrar('mensajes', id);
+        await mostrarMensajes();
+      } catch {
+        pintarMensajes(
+          mensajes,
+          `No se pudo borrar el mensaje de "${mensaje.nombre}". Comprueba que el servidor esté activo.`
+        );
+      }
     }
   });
+}
+
+async function mostrarMensajes(mensajeError = '') {
+  renderCargando(app, 'Cargando mensajes enviados...');
+  try {
+    const mensajes = await obtenerTodos('mensajes');
+    pintarMensajes(mensajes, mensajeError);
+  } catch {
+    renderError(
+      app,
+      'No se pudieron cargar los mensajes. Comprueba que json-server esté en marcha (npm run api).',
+      () => mostrarMensajes()
+    );
+  }
+}
+
+async function mostrarAyuda() {
+  renderCargando(app, 'Cargando guía de ayuda...');
+  try {
+    const texto = await obtenerTexto('./ayuda.txt');
+    renderAyuda(app, texto);
+  } catch {
+    renderError(
+      app,
+      'No se pudo cargar el fichero ayuda.txt.',
+      mostrarAyuda
+    );
+  }
+}
+
+function navegar(vista) {
+  vistaActual = vista;
+  actualizarMenuActivo(vistaActual);
+
+  if (vista === 'campanas') {
+    mostrarListado();
+  } else if (vista === 'registro') {
+    mostrarRegistro();
+  } else if (vista === 'usuarios') {
+    mostrarUsuarios();
+  } else if (vista === 'contacto') {
+    mostrarContacto();
+  } else if (vista === 'mensajes') {
+    mostrarMensajes();
+  } else if (vista === 'ayuda') {
+    mostrarAyuda();
+  }
 }
 
 enlacesMenu.forEach((enlace) => {
@@ -140,16 +221,3 @@ enlacesMenu.forEach((enlace) => {
 });
 
 navegar(vistaActual);
-
-//prueba temporal
-const idprueba = 99;
-const campanasPersonaje = obtenerTodos('campanas').filter((campana) => campana.personajeId === idprueba)
-campanasPersonaje.forEach((campana, indice) => {
-  console.log(`${indice + 1}. ${campana.titulo} - ${campana.estado}`);
-});
-console.log(`${campanasPersonaje.length}`)
-
-const todas = obtenerTodos('campanas');
-console.log(todas.find(c => c.personajeId === 9))   
-console.log(todas.filter(c => c.personajeId === 9))
-console.log(todas.map(c => c.titulo))

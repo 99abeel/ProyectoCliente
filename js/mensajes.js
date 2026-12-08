@@ -9,7 +9,7 @@ function crearElemento(etiqueta, clase = '', texto = '') {
   return elemento;
 }
 
-export function renderMensajes(contenedor, mensajes, { onBorrar }) {
+export function renderMensajes(contenedor, mensajes, { onBorrar, mensajeError = '' }) {
   contenedor.replaceChildren();
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
@@ -24,13 +24,19 @@ export function renderMensajes(contenedor, mensajes, { onBorrar }) {
     )
   );
 
+  const avisoError = crearElemento('div', 'mensaje-error-general', mensajeError);
+  avisoError.setAttribute('role', 'alert');
+  if (!mensajeError) {
+    avisoError.hidden = true;
+  }
+
   if (mensajes.length === 0) {
     const vacio = crearElemento(
       'div',
       'estado-vacio',
       'Todavía no has enviado ningún mensaje. Puedes escribirnos desde la pestaña Contacto.'
     );
-    contenedor.append(cabecera, vacio);
+    contenedor.append(cabecera, avisoError, vacio);
     return;
   }
 
@@ -82,5 +88,5 @@ export function renderMensajes(contenedor, mensajes, { onBorrar }) {
     }
   });
 
-  contenedor.append(cabecera, grid);
+  contenedor.append(cabecera, avisoError, grid);
 }

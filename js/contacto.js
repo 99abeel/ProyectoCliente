@@ -158,6 +158,10 @@ export function renderFormularioContacto(
     avisoExito.hidden = true;
   }
 
+  const avisoError = crearElemento('div', 'mensaje-error-general');
+  avisoError.setAttribute('role', 'alert');
+  avisoError.hidden = true;
+
   const formulario = crearElemento('form', 'formulario-panel');
   formulario.noValidate = true;
 
@@ -309,9 +313,11 @@ export function renderFormularioContacto(
   btnEnviar.type = 'submit';
   acciones.append(btnEnviar);
 
-  formulario.addEventListener('submit', (e) => {
+  formulario.addEventListener('submit', async (e) => {
     e.preventDefault();
     avisoExito.hidden = true;
+    avisoError.hidden = true;
+    avisoError.textContent = '';
 
     let primerCampoConError = null;
 
@@ -338,16 +344,28 @@ export function renderFormularioContacto(
       fechaEnvio: obtenerFechaHoyISO()
     };
 
-    crear('mensajes', datosMensaje);
-    guardarUltimoContacto({
-      nombre: datosMensaje.nombre,
-      email: datosMensaje.email
-    });
+    const textoOriginalBoton = btnEnviar.textContent;
+    btnEnviar.disabled = true;
+    btnEnviar.textContent = 'Enviando...';
 
-    renderFormularioContacto(contenedor, {
-      mensajeExito: 'Mensaje enviado y guardado correctamente.',
-      recargarRecordados: false
-    });
+    try {
+      await crear('mensajes', datosMensaje);
+      guardarUltimoContacto({
+        nombre: datosMensaje.nombre,
+        email: datosMensaje.email
+      });
+
+      renderFormularioContacto(contenedor, {
+        mensajeExito: 'Mensaje enviado y guardado correctamente.',
+        recargarRecordados: false
+      });
+    } catch {
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = textoOriginalBoton;
+      avisoError.textContent =
+        'No se pudo enviar el mensaje porque el servidor no responde. Tus datos siguen escritos para que puedas reintentarlo.';
+      avisoError.hidden = false;
+    }
   });
 
   formulario.append(
@@ -360,5 +378,5 @@ export function renderFormularioContacto(
     acciones
   );
 
-  contenedor.append(cabecera, avisoExito, formulario);
+  contenedor.append(cabecera, avisoExito, avisoError, formulario);
 }

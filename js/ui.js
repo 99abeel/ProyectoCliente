@@ -119,11 +119,12 @@ export function renderDetalle(contenedor, campana, personaje, onVolver, campanas
     crearElemento('p', '', campana.ultimaAccion)
   );
 
-  const otrasAventuras = campanas.filter((c) => c.personajeId === campana.personajeId && c.id !== campana.id);
-  console.log('otras aventuras:',otrasAventuras.length, otrasAventuras)
+  const otrasAventuras = campanas.filter(
+    (c) => c.personajeId === campana.personajeId && c.id !== campana.id
+  );
 
   const bloqueOtras = crearElemento('div', 'caja-accion');
-  bloqueOtras.append(crearElemento('strong', '','otras aventuras de este personaje:'));
+  bloqueOtras.append(crearElemento('strong', '', 'Otras aventuras de este personaje:'));
 
   if (otrasAventuras.length === 0) {
     bloqueOtras.append(crearElemento('p', '', 'Este personaje no tiene otras aventuras'));
@@ -138,6 +139,52 @@ export function renderDetalle(contenedor, campana, personaje, onVolver, campanas
 
   panel.append(meta, titulo, sinopsis, bloqueDatos, cajaAccion, bloqueOtras);
   contenedor.append(btnVolver, panel);
+}
+
+export function renderCargando(contenedor, mensaje = 'Cargando datos...') {
+  contenedor.replaceChildren();
+
+  const caja = crearElemento('div', 'estado-cargando', mensaje);
+  caja.setAttribute('role', 'status');
+  caja.setAttribute('aria-live', 'polite');
+
+  contenedor.append(caja);
+}
+
+export function renderError(contenedor, mensaje, onReintentar = null) {
+  contenedor.replaceChildren();
+
+  const caja = crearElemento('div', 'mensaje-error-general');
+  caja.setAttribute('role', 'alert');
+
+  caja.append(crearElemento('p', '', mensaje));
+
+  if (onReintentar) {
+    const btnReintentar = crearElemento('button', 'btn btn-secundario btn-pequeno', 'Reintentar');
+    btnReintentar.type = 'button';
+    btnReintentar.addEventListener('click', () => {
+      onReintentar();
+    });
+    caja.append(btnReintentar);
+  }
+
+  contenedor.append(caja);
+}
+
+export function renderAyuda(contenedor, textoAyuda) {
+  contenedor.replaceChildren();
+
+  const cabecera = crearElemento('div', 'cabecera-seccion');
+  cabecera.append(
+    crearElemento('h1', '', 'Ayuda y guía rápida'),
+    crearElemento('p', '', 'Contenido cargado dinámicamente desde el fichero ayuda.txt.')
+  );
+
+  const panel = crearElemento('article', 'detalle-panel');
+  const contenido = crearElemento('pre', 'texto-ayuda', textoAyuda);
+  panel.append(contenido);
+
+  contenedor.append(cabecera, panel);
 }
 
 export function renderEnConstruccion(contenedor, titulo, descripcion) {

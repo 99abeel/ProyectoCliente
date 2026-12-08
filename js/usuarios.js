@@ -9,7 +9,7 @@ function crearElemento(etiqueta, clase = '', texto = '') {
   return elemento;
 }
 
-export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar }) {
+export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar, mensajeError = '' }) {
   contenedor.replaceChildren();
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
@@ -24,13 +24,19 @@ export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar }) {
     )
   );
 
+  const avisoError = crearElemento('div', 'mensaje-error-general', mensajeError);
+  avisoError.setAttribute('role', 'alert');
+  if (!mensajeError) {
+    avisoError.hidden = true;
+  }
+
   if (usuarios.length === 0) {
     const vacio = crearElemento(
       'div',
       'estado-vacio',
       'Todavía no hay usuarios registrados. Crea el primero desde la pestaña Registro.'
     );
-    contenedor.append(cabecera, vacio);
+    contenedor.append(cabecera, avisoError, vacio);
     return;
   }
 
@@ -79,5 +85,5 @@ export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar }) {
     }
   });
 
-  contenedor.append(cabecera, grid);
+  contenedor.append(cabecera, avisoError, grid);
 }
