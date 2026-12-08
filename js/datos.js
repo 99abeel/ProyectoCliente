@@ -211,5 +211,17 @@ export const campanas = [
     personajeId: 10,
     sinopsis: 'Durante el banquete real, el monarca ha perdido la voz por un veneno sutil. Descubre al conspirador entre los nobles invitados.',
     ultimaAccion: 'Acabas de interrogar al consejero real mientras tocas una melodía de distracción.'
+  },
+  {
+    id: 111,
+    titulo: 'En busca del Token pirata',
+    ambientacion: 'Isla poblada con extraños habitantes',
+    dificultad: 'Media',
+    nivelRecomendado: '3 - 5',
+    duracionEstimada: '90 min',
+    estado: 'Activa',
+    personajeId: 9,
+    sinopsis: 'El pirata mas buscado de todos los tiempos, deja antes de morir un tesoro con una fortuna inimaginable. Encuentralo para convertirte en el rey de los piratas.',
+    ultimaAccion: 'Acabas con dos bandidos que te asaltaron'
   }
 ];

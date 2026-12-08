@@ -4,12 +4,15 @@ import { renderFormularioRegistro } from './registro.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderFormularioContacto } from './contacto.js';
 import { renderMensajes } from './mensajes.js';
+import { filtrarDificultad } from './filtro.js';
+
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-vista]');
 
 let vistaActual = 'campanas';
 let usuarioEnEdicion = null;
+let dificultadActual = 'Todas';
 
 function actualizarMenuActivo(vista) {
   enlacesMenu.forEach((enlace) => {
@@ -22,8 +25,15 @@ function actualizarMenuActivo(vista) {
 
 function mostrarListado() {
   const campanas = obtenerTodos('campanas');
-  renderListado(app, campanas, mostrarDetalle);
+  const filtradas = filtrarDificultad(campanas, dificultadActual);
+
+  renderListado(app, filtradas, mostrarDetalle, dificultadActual, (nuevaDificultad) => {
+    dificultadActual = nuevaDificultad;
+    mostrarListado();
+  });
 }
+   
+  
 
 function mostrarDetalle(idCampana) {
   const campana = obtenerPorId('campanas', idCampana);
@@ -32,7 +42,8 @@ function mostrarDetalle(idCampana) {
   }
 
   const personaje = obtenerPorId('personajes', campana.personajeId);
-  renderDetalle(app, campana, personaje, mostrarListado);
+  const campanas = obtenerTodos('campanas')
+  renderDetalle(app, campana, personaje, mostrarListado, campanas);
 }
 
 function navegar(vista) {
@@ -129,3 +140,16 @@ enlacesMenu.forEach((enlace) => {
 });
 
 navegar(vistaActual);
+
+//prueba temporal
+const idprueba = 99;
+const campanasPersonaje = obtenerTodos('campanas').filter((campana) => campana.personajeId === idprueba)
+campanasPersonaje.forEach((campana, indice) => {
+  console.log(`${indice + 1}. ${campana.titulo} - ${campana.estado}`);
+});
+console.log(`${campanasPersonaje.length}`)
+
+const todas = obtenerTodos('campanas');
+console.log(todas.find(c => c.personajeId === 9))   
+console.log(todas.filter(c => c.personajeId === 9))
+console.log(todas.map(c => c.titulo))
