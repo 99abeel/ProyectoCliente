@@ -18,7 +18,13 @@ function crearDatoDetalle(titulo, valor) {
   return bloque;
 }
 
-export function renderListado(contenedor, campanas, onVerDetalle) {
+export function renderListado(
+  contenedor,
+  campanas,
+  onVerDetalle,
+  dificultadActiva = 'Todas',
+  onFiltrar = null
+) {
   contenedor.replaceChildren();
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
@@ -26,6 +32,29 @@ export function renderListado(contenedor, campanas, onVerDetalle) {
     crearElemento('h1', '', 'Campañas disponibles'),
     crearElemento('p', '', 'Selecciona una aventura para consultar su ficha completa y el héroe asignado.')
   );
+  const botonesFiltro = crearElemento('div', 'acciones-formulario');
+  ['Todas', 'Fácil', 'Media', 'Difícil'].forEach((dificultad) => {
+    const clase =
+      dificultad === dificultadActiva
+        ? 'btn btn-primario btn-pequeno'
+        : 'btn btn-secundario btn-pequeno';
+    const boton = crearElemento('button', clase, dificultad);
+    boton.type = 'button';
+    boton.addEventListener('click', () => {
+      if (onFiltrar) {
+        onFiltrar(dificultad);
+      }
+    });
+    botonesFiltro.append(boton);
+  });
+
+  cabecera.append(botonesFiltro);
+
+  if (campanas.length === 0) {
+    const vacio = crearElemento('p', 'estado-vacio', 'No hay campañas con esa dificultad.');
+    contenedor.append(cabecera, vacio);
+    return;
+  }
 
   const grid = crearElemento('section', 'grid-campanas');
 
@@ -52,7 +81,8 @@ export function renderListado(contenedor, campanas, onVerDetalle) {
   contenedor.append(cabecera, grid);
 }
 
-export function renderDetalle(contenedor, campana, personaje, onVolver) {
+
+export function renderDetalle(contenedor, campana, personaje, onVolver, campanas = []) {
   contenedor.replaceChildren();
 
   const btnVolver = crearElemento('button', 'btn btn-secundario', '← Volver al listado');
@@ -89,7 +119,24 @@ export function renderDetalle(contenedor, campana, personaje, onVolver) {
     crearElemento('p', '', campana.ultimaAccion)
   );
 
-  panel.append(meta, titulo, sinopsis, bloqueDatos, cajaAccion);
+  const otrasAventuras = campanas.filter((c) => c.personajeId === campana.personajeId && c.id !== campana.id);
+  console.log('otras aventuras:',otrasAventuras.length, otrasAventuras)
+
+  const bloqueOtras = crearElemento('div', 'caja-accion');
+  bloqueOtras.append(crearElemento('strong', '','otras aventuras de este personaje:'));
+
+  if (otrasAventuras.length === 0) {
+    bloqueOtras.append(crearElemento('p', '', 'Este personaje no tiene otras aventuras'));
+  } else {
+    const lista = document.createElement('ul');
+    otrasAventuras.forEach((otra) => {
+      lista.append(crearElemento('li', '', `${otra.titulo}, ${otra.dificultad} - ${otra.estado}`));
+    });
+    bloqueOtras.append(lista);
+  }
+
+
+  panel.append(meta, titulo, sinopsis, bloqueDatos, cajaAccion, bloqueOtras);
   contenedor.append(btnVolver, panel);
 }
 
