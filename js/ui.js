@@ -18,41 +18,111 @@ function crearDatoDetalle(titulo, valor) {
   return bloque;
 }
 
-export function renderListado(
+const OPCIONES_ORDEN = [
+  { valor: '', etiqueta: 'Sin orden' },
+  { valor: 'titulo:asc', etiqueta: 'Título (A → Z)' },
+  { valor: 'titulo:desc', etiqueta: 'Título (Z → A)' },
+  { valor: 'duracionEstimada:asc', etiqueta: 'Duración (menor a mayor)' },
+  { valor: 'duracionEstimada:desc', etiqueta: 'Duración (mayor a menor)' }
+];
+
+export function renderVistaCampanas(
   contenedor,
-  campanas,
-  onVerDetalle,
-  dificultadActiva = 'Todas',
-  onFiltrar = null
+  { textoInicial = '', dificultadInicial = 'Todas', ordenInicial = '', onCambiarFiltros }
 ) {
   contenedor.replaceChildren();
+
+  let texto = textoInicial;
+  let dificultad = dificultadInicial;
+  let orden = ordenInicial;
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
   cabecera.append(
     crearElemento('h1', '', 'Campañas disponibles'),
-    crearElemento('p', '', 'Selecciona una aventura para consultar su ficha completa y el héroe asignado.')
+    crearElemento('p', '', 'Busca, filtra por dificultad u ordena las aventuras disponibles.')
   );
+
+  const barraFiltros = crearElemento('div', 'barra-filtros');
+
+  const filaControles = crearElemento('div', 'fila-busqueda');
+
+  const inputBuscar = document.createElement('input');
+  inputBuscar.type = 'search';
+  inputBuscar.className = 'buscador-input';
+  inputBuscar.placeholder = 'Buscar campaña por título, ambientación, sinopsis...';
+  inputBuscar.setAttribute('aria-label', 'Buscar campañas');
+  inputBuscar.value = texto;
+
+  const selectOrden = document.createElement('select');
+  selectOrden.className = 'orden-select';
+  selectOrden.setAttribute('aria-label', 'Ordenar campañas');
+  OPCIONES_ORDEN.forEach((op) => {
+    const opcion = document.createElement('option');
+    opcion.value = op.valor;
+    opcion.textContent = op.etiqueta;
+    if (op.valor === orden) {
+      opcion.selected = true;
+    }
+    selectOrden.append(opcion);
+  });
+
+  filaControles.append(inputBuscar, selectOrden);
+
   const botonesFiltro = crearElemento('div', 'acciones-formulario');
-  ['Todas', 'Fácil', 'Media', 'Difícil'].forEach((dificultad) => {
-    const clase =
-      dificultad === dificultadActiva
+  const botonesDificultad = [];
+
+  function actualizarBotonesActivos() {
+    botonesDificultad.forEach((boton) => {
+      const activo = boton.dataset.dificultad === dificultad;
+      boton.className = activo
         ? 'btn btn-primario btn-pequeno'
         : 'btn btn-secundario btn-pequeno';
-    const boton = crearElemento('button', clase, dificultad);
-    boton.type = 'button';
-    boton.addEventListener('click', () => {
-      if (onFiltrar) {
-        onFiltrar(dificultad);
-      }
     });
+  }
+
+  ['Todas', 'Fácil', 'Media', 'Difícil'].forEach((nivel) => {
+    const boton = crearElemento('button', 'btn btn-secundario btn-pequeno', nivel);
+    boton.type = 'button';
+    boton.dataset.dificultad = nivel;
+    boton.addEventListener('click', () => {
+      dificultad = nivel;
+      actualizarBotonesActivos();
+      onCambiarFiltros({ texto, dificultad, orden });
+    });
+    botonesDificultad.push(boton);
     botonesFiltro.append(boton);
   });
 
-  cabecera.append(botonesFiltro);
+  actualizarBotonesActivos();
+
+  inputBuscar.addEventListener('input', () => {
+    texto = inputBuscar.value.trim();
+    onCambiarFiltros({ texto, dificultad, orden });
+  });
+
+  selectOrden.addEventListener('change', () => {
+    orden = selectOrden.value;
+    onCambiarFiltros({ texto, dificultad, orden });
+  });
+
+  barraFiltros.append(filaControles, botonesFiltro);
+
+  const zonaResultados = crearElemento('div', 'resultados-campanas');
+
+  contenedor.append(cabecera, barraFiltros, zonaResultados);
+  return zonaResultados;
+}
+
+export function renderTarjetasCampanas(contenedor, campanas, onVerDetalle) {
+  contenedor.replaceChildren();
 
   if (campanas.length === 0) {
-    const vacio = crearElemento('p', 'estado-vacio', 'No hay campañas con esa dificultad.');
-    contenedor.append(cabecera, vacio);
+    const vacio = crearElemento(
+      'p',
+      'estado-vacio',
+      'No se encontraron campañas con esos criterios de búsqueda.'
+    );
+    contenedor.append(vacio);
     return;
   }
 
@@ -68,17 +138,18 @@ export function renderListado(
     );
 
     const titulo = crearElemento('h2', '', campana.titulo);
+    const duracion = crearElemento('p', 'usuario-dato', `Duración: ${campana.duracionEstimada}`);
 
     const boton = crearElemento('button', 'btn btn-primario', 'Ver detalle');
     boton.addEventListener('click', () => {
       onVerDetalle(campana.id);
     });
 
-    tarjeta.append(meta, titulo, boton);
+    tarjeta.append(meta, titulo, duracion, boton);
     grid.append(tarjeta);
   });
 
-  contenedor.append(cabecera, grid);
+  contenedor.append(grid);
 }
 
 

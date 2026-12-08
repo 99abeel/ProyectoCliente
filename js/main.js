@@ -1,6 +1,7 @@
 import { obtenerTodos, obtenerPorId, borrar, obtenerTexto } from './almacen.js';
 import {
-  renderListado,
+  renderVistaCampanas,
+  renderTarjetasCampanas,
   renderDetalle,
   renderCargando,
   renderError,
@@ -10,14 +11,16 @@ import { renderFormularioRegistro } from './registro.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderFormularioContacto } from './contacto.js';
 import { renderMensajes } from './mensajes.js';
-import { filtrarDificultad } from './filtro.js';
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-vista]');
 
 let vistaActual = 'campanas';
 let usuarioEnEdicion = null;
+let textoBusqueda = '';
 let dificultadActual = 'Todas';
+let ordenActual = '';
+let ultimaPeticionCampanas = 0;
 
 function actualizarMenuActivo(vista) {
   enlacesMenu.forEach((enlace) => {
@@ -28,23 +31,55 @@ function actualizarMenuActivo(vista) {
   });
 }
 
-async function mostrarListado() {
-  renderCargando(app, 'Cargando campañas...');
-  try {
-    const campanas = await obtenerTodos('campanas');
-    const filtradas = filtrarDificultad(campanas, dificultadActual);
+async function cargarCampanas(zonaResultados) {
+  const idPeticion = ++ultimaPeticionCampanas;
+  renderCargando(zonaResultados, 'Cargando campañas...');
 
-    renderListado(app, filtradas, mostrarDetalle, dificultadActual, (nuevaDificultad) => {
-      dificultadActual = nuevaDificultad;
-      mostrarListado();
-    });
+  const parametros = new URLSearchParams();
+  if (textoBusqueda) {
+    parametros.set('q', textoBusqueda);
+  }
+  if (dificultadActual !== 'Todas') {
+    parametros.set('dificultad', dificultadActual);
+  }
+  if (ordenActual) {
+    const [campo, direccion] = ordenActual.split(':');
+    parametros.set('_sort', campo);
+    parametros.set('_order', direccion);
+  }
+
+  try {
+    const campanas = await obtenerTodos('campanas', parametros);
+    if (idPeticion !== ultimaPeticionCampanas) {
+      return;
+    }
+    renderTarjetasCampanas(zonaResultados, campanas, mostrarDetalle);
   } catch {
+    if (idPeticion !== ultimaPeticionCampanas) {
+      return;
+    }
     renderError(
-      app,
+      zonaResultados,
       'No se pudieron cargar las campañas. Comprueba que json-server esté en marcha (npm run api).',
-      mostrarListado
+      () => cargarCampanas(zonaResultados)
     );
   }
+}
+
+function mostrarListado() {
+  const zonaResultados = renderVistaCampanas(app, {
+    textoInicial: textoBusqueda,
+    dificultadInicial: dificultadActual,
+    ordenInicial: ordenActual,
+    onCambiarFiltros: ({ texto, dificultad, orden }) => {
+      textoBusqueda = texto;
+      dificultadActual = dificultad;
+      ordenActual = orden;
+      cargarCampanas(zonaResultados);
+    }
+  });
+
+  cargarCampanas(zonaResultados);
 }
 
 async function mostrarDetalle(idCampana) {
