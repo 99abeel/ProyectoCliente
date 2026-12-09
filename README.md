@@ -1,5 +1,20 @@
 # D&D
 
+## Cómo poner en marcha el proyecto
+
+1. Instala las dependencias (incluye `json-server` y `eslint`):
+   ```bash
+   npm install
+   ```
+2. En una terminal, arranca la API falsa (`http://localhost:3000`):
+   ```bash
+   npm run api
+   ```
+3. En otra terminal (o con la extensión **Live Server** de VS Code), abre `index.html`.
+   *(El proyecto incluye `.vscode/settings.json` para que Live Server ignore `db.json` y no recargue la página al guardar datos.)*
+
+---
+
 ## Parte 1 · Planificación
 
 ### 1. Backlog del Proyecto
@@ -15,6 +30,9 @@ Tareas del proyecto divididas por prioridad y ordenadas según el hito en el que
 | [x] | **5 (Alta)** | `US-05` | Capa de datos y validaciones | Crear `almacen.js` (CRUD en `localStorage`) y `validacion.js` con las funciones de validación reutilizables. | Hito 2 |
 | [x] | **6 (Alta)** | `US-06` | Registro y vista «Usuarios» | Formulario de registro con validación en tiempo real, guardado sin contraseña y vista «Usuarios» con edición y borrado. | Hito 2 |
 | [x] | **7 (Alta)** | `US-07` | Contacto y vista «Mensajes enviados» | Formulario de contacto adaptado a la app, validación cruzada de teléfono/llamada, recordar último nombre y correo en `localStorage` y vista «Mensajes enviados» con borrado. | Hito 2 |
+| [x] | **8 (Alta)** | `US-08` | API REST con `json-server` y asincronía | Montar `db.json`, reescribir `almacen.js` con `fetch` + `async/await`, añadir estados visibles (cargando, vacío, error) y cargar `ayuda.txt` con `response.text()`. | Hito 3 |
+| [x] | **9 (Alta)** | `US-09` | Búsqueda, filtro y ordenación | Combinar buscador por texto, filtro por dificultad y ordenación en Campañas resolviéndolo en el servidor con `URLSearchParams`. | Hito 3 |
+| [x] | **10 (Alta)** | `US-10` | Inicio de sesión simulado | Formulario de acceso sin contraseña contra `json-server`, sesión en `sessionStorage`, cabecera dinámica y acciones condicionadas a iniciar sesión. | Hito 3 |
 
 ---
 
@@ -82,3 +100,47 @@ La web tiene **5 vistas principales** a las que se entra desde el menú superior
 
 ### 4. Qué me ha costado más
 - Lo que más me ha costado de este hito ha sido trabajar con `localStorage`, porque nunca lo había usado antes. Al principio me liaba un poco con el tema de que solo guarda texto y hay que pasar los arrays y objetos con `JSON.stringify` al guardar y con `JSON.parse` al leerlos, y también con organizar todo dentro de `almacen.js` para que al crear, editar o borrar un usuario o un mensaje los cambios se quedaran guardados de verdad al recargar la página.
+
+---
+
+## Hito 3 · API REST falsa (`json-server`), asincronía e inicio de sesión simulado
+
+### 1. Ventajas e inconvenientes de cargar datos de forma asíncrona
+- **Ventajas:** los datos ya no están pegados dentro del código JS (`datos.js`), así que la app se parece mucho más a una web real donde la información vive en un servidor, se puede compartir entre navegadores y se puede buscar, filtrar y ordenar desde el backend.
+- **Inconvenientes:** las peticiones tardan un tiempo y pueden fallar si el servidor está apagado o devuelve un error (404, 500...).
+- **Qué he tenido que cambiar en mi app:** he pasado a `async/await` las funciones de `almacen.js` y todas las vistas de `main.js`, `registro.js` y `contacto.js`, añadiendo `try/catch` y estados visibles para el usuario («Cargando...», lista vacía y avisos de error sin borrar lo que el usuario estaba escribiendo).
+
+### 2. Por qué `fetch` con `async/await` y no `XMLHttpRequest` ni `.then()`
+- `XMLHttpRequest` es más antiguo, usa eventos y hace el código mucho más largo y difícil de leer.
+- `fetch` con `.then()` funciona bien, pero cuando encadenas varias cosas (comprobar `respuesta.ok`, leer `respuesta.json()` y manejar errores) se llena de bloques anidados.
+- Con `async/await` el código se lee casi igual que si fuera síncrono y los errores se capturan de forma clara con `try/catch`. Un ejemplo de mi `js/almacen.js`:
+
+```js
+export async function crear(coleccion, dato) {
+  const respuesta = await fetch(`${URL_API}/${coleccion}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(dato)
+  });
+
+  if (!respuesta.ok) {
+    throw new Error(`Error ${respuesta.status} al crear en ${coleccion}.`);
+  }
+
+  return respuesta.json();
+}
+```
+
+### 3. Qué protege y qué no el inicio de sesión simulado
+- **Qué hace:** comprueba contra `json-server` que existe un usuario con ese nombre y correo, guarda la sesión en `sessionStorage`, muestra el nombre en la cabecera con el botón «Cerrar sesión» y oculta los botones de editar/borrar en Usuarios y Mensajes si no has entrado.
+- **Qué NO protege:** ocultar botones en el navegador no da seguridad real, porque cualquiera puede abrir DevTools, cambiar `sessionStorage` o hacer un `DELETE` directo a `http://localhost:3000/usuarios/1` sin pasar por la web.
+- **Qué haría falta en una app real:** contraseñas guardadas con hash en el servidor (nunca en claro), autenticación en el backend con tokens o cookies `HttpOnly` y comprobación de permisos en el servidor en cada petición.
+
+### 4. Una petición real de mi app comparada con el fichero de texto
+- **Petición JSON de búsqueda/filtro/ordenación:**
+  - **URL:** `GET http://localhost:3000/campanas?q=bosque&dificultad=Media&_sort=titulo&_order=asc` (todos los criterios viajan en la URL mediante `URLSearchParams`).
+  - **Cuerpo:** vacío (en un `GET` no hay cuerpo; en cambio, en `POST /usuarios` o `PATCH /usuarios/1` los datos del formulario sí viajan en el cuerpo convertidos con `JSON.stringify` y cabecera `Content-Type: application/json`).
+  - **Respuesta:** llega en formato **JSON** y se lee con `respuesta.json()` para obtener un array de objetos de campañas.
+- **Comparación con `ayuda.txt`:**
+  - **URL:** `GET ./ayuda.txt`, sin parámetros ni cuerpo.
+  - **Respuesta:** llega como **texto plano** (`text/plain`), así que en `almacen.js` se lee con `respuesta.text()` en lugar de `respuesta.json()` y se muestra tal cual en la pestaña Ayuda.

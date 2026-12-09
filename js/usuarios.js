@@ -9,7 +9,11 @@ function crearElemento(etiqueta, clase = '', texto = '') {
   return elemento;
 }
 
-export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar, mensajeError = '' }) {
+export function renderUsuarios(
+  contenedor,
+  usuarios,
+  { onEditar, onBorrar, mensajeError = '', haySesion = false }
+) {
   contenedor.replaceChildren();
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
@@ -30,13 +34,22 @@ export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar, mensa
     avisoError.hidden = true;
   }
 
+  const avisoSesion = crearElemento(
+    'div',
+    'aviso-sesion',
+    'Inicia sesión para poder editar o borrar usuarios.'
+  );
+  if (haySesion) {
+    avisoSesion.hidden = true;
+  }
+
   if (usuarios.length === 0) {
     const vacio = crearElemento(
       'div',
       'estado-vacio',
       'Todavía no hay usuarios registrados. Crea el primero desde la pestaña Registro.'
     );
-    contenedor.append(cabecera, avisoError, vacio);
+    contenedor.append(cabecera, avisoError, avisoSesion, vacio);
     return;
   }
 
@@ -52,20 +65,25 @@ export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar, mensa
       crearElemento('p', 'usuario-dato', `Fecha de nacimiento: ${usuario.fechaNacimiento}`)
     );
 
-    const acciones = crearElemento('div', 'acciones-tarjeta');
+    tarjeta.append(info);
 
-    const btnEditar = crearElemento('button', 'btn btn-secundario btn-pequeno', 'Editar');
-    btnEditar.type = 'button';
-    btnEditar.dataset.accion = 'editar';
-    btnEditar.dataset.id = String(usuario.id);
+    if (haySesion) {
+      const acciones = crearElemento('div', 'acciones-tarjeta');
 
-    const btnBorrar = crearElemento('button', 'btn btn-peligro btn-pequeno', 'Borrar');
-    btnBorrar.type = 'button';
-    btnBorrar.dataset.accion = 'borrar';
-    btnBorrar.dataset.id = String(usuario.id);
+      const btnEditar = crearElemento('button', 'btn btn-secundario btn-pequeno', 'Editar');
+      btnEditar.type = 'button';
+      btnEditar.dataset.accion = 'editar';
+      btnEditar.dataset.id = String(usuario.id);
 
-    acciones.append(btnEditar, btnBorrar);
-    tarjeta.append(info, acciones);
+      const btnBorrar = crearElemento('button', 'btn btn-peligro btn-pequeno', 'Borrar');
+      btnBorrar.type = 'button';
+      btnBorrar.dataset.accion = 'borrar';
+      btnBorrar.dataset.id = String(usuario.id);
+
+      acciones.append(btnEditar, btnBorrar);
+      tarjeta.append(acciones);
+    }
+
     grid.append(tarjeta);
   });
 
@@ -85,5 +103,5 @@ export function renderUsuarios(contenedor, usuarios, { onEditar, onBorrar, mensa
     }
   });
 
-  contenedor.append(cabecera, avisoError, grid);
+  contenedor.append(cabecera, avisoError, avisoSesion, grid);
 }

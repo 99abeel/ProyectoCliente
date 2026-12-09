@@ -96,7 +96,7 @@ export function renderFormularioRegistro(
       'p',
       '',
       esEdicion
-        ? 'Modifica los datos del usuario. La contraseña es opcional al editar.'
+        ? 'Modifica los datos del usuario.'
         : 'Crea una cuenta de aventurero para gestionar tus partidas.'
     )
   );
@@ -192,14 +192,9 @@ export function renderFormularioRegistro(
     condiciones: campoCondiciones
   };
 
-  const ordenCampos = [
-    'usuario',
-    'email',
-    'contrasena',
-    'repetirContrasena',
-    'fechaNacimiento',
-    'condiciones'
-  ];
+  const ordenCampos = esEdicion
+    ? ['usuario', 'email', 'fechaNacimiento', 'condiciones']
+    : ['usuario', 'email', 'contrasena', 'repetirContrasena', 'fechaNacimiento', 'condiciones'];
 
   const tocados = new Set();
 
@@ -359,15 +354,25 @@ export function renderFormularioRegistro(
     }
   });
 
-  formulario.append(
-    campoUsuario.grupo,
-    campoEmail.grupo,
-    campoContrasena.grupo,
-    campoRepetir.grupo,
-    campoFecha.grupo,
-    campoCondiciones.grupo,
-    acciones
-  );
+  if (esEdicion) {
+    formulario.append(
+      campoUsuario.grupo,
+      campoEmail.grupo,
+      campoFecha.grupo,
+      campoCondiciones.grupo,
+      acciones
+    );
+  } else {
+    formulario.append(
+      campoUsuario.grupo,
+      campoEmail.grupo,
+      campoContrasena.grupo,
+      campoRepetir.grupo,
+      campoFecha.grupo,
+      campoCondiciones.grupo,
+      acciones
+    );
+  }
 
   contenedor.append(cabecera, avisoExito, avisoError, formulario);
 }

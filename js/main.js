@@ -11,9 +11,11 @@ import { renderFormularioRegistro } from './registro.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderFormularioContacto } from './contacto.js';
 import { renderMensajes } from './mensajes.js';
+import { obtenerSesion, cerrarSesion, renderFormularioLogin } from './sesion.js';
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-vista]');
+const zonaSesion = document.querySelector('#zona-sesion');
 
 let vistaActual = 'campanas';
 let usuarioEnEdicion = null;
@@ -21,6 +23,41 @@ let textoBusqueda = '';
 let dificultadActual = 'Todas';
 let ordenActual = '';
 let ultimaPeticionCampanas = 0;
+
+function actualizarCabeceraSesion() {
+  zonaSesion.replaceChildren();
+  const sesion = obtenerSesion();
+
+  if (sesion) {
+    const saludo = document.createElement('span');
+    saludo.className = 'sesion-usuario';
+    saludo.textContent = `Hola, ${sesion.usuario}`;
+
+    const btnSalir = document.createElement('button');
+    btnSalir.type = 'button';
+    btnSalir.className = 'btn btn-secundario btn-pequeno';
+    btnSalir.textContent = 'Cerrar sesión';
+    btnSalir.addEventListener('click', () => {
+      cerrarSesion();
+      usuarioEnEdicion = null;
+      actualizarCabeceraSesion();
+      navegar(vistaActual === 'login' ? 'campanas' : vistaActual);
+    });
+
+    zonaSesion.append(saludo, btnSalir);
+    return;
+  }
+
+  const btnEntrar = document.createElement('button');
+  btnEntrar.type = 'button';
+  btnEntrar.className = 'btn btn-primario btn-pequeno';
+  btnEntrar.textContent = 'Iniciar sesión';
+  btnEntrar.addEventListener('click', () => {
+    navegar('login');
+  });
+
+  zonaSesion.append(btnEntrar);
+}
 
 function actualizarMenuActivo(vista) {
   enlacesMenu.forEach((enlace) => {
@@ -116,8 +153,10 @@ function mostrarRegistro(mensajeExito = '') {
 }
 
 function pintarUsuarios(usuarios, mensajeError = '') {
+  const haySesion = Boolean(obtenerSesion());
   renderUsuarios(app, usuarios, {
     mensajeError,
+    haySesion,
     onEditar: async (id) => {
       try {
         const usuario = await obtenerPorId('usuarios', id);
@@ -174,8 +213,10 @@ function mostrarContacto() {
 }
 
 function pintarMensajes(mensajes, mensajeError = '') {
+  const haySesion = Boolean(obtenerSesion());
   renderMensajes(app, mensajes, {
     mensajeError,
+    haySesion,
     onBorrar: async (id) => {
       const mensaje = mensajes.find((m) => m.id === id);
       if (!mensaje) {
@@ -226,6 +267,15 @@ async function mostrarAyuda() {
   }
 }
 
+function mostrarLogin() {
+  renderFormularioLogin(app, {
+    onLoginExito: () => {
+      actualizarCabeceraSesion();
+      navegar('campanas');
+    }
+  });
+}
+
 function navegar(vista) {
   vistaActual = vista;
   actualizarMenuActivo(vistaActual);
@@ -242,6 +292,8 @@ function navegar(vista) {
     mostrarMensajes();
   } else if (vista === 'ayuda') {
     mostrarAyuda();
+  } else if (vista === 'login') {
+    mostrarLogin();
   }
 }
 
@@ -255,4 +307,5 @@ enlacesMenu.forEach((enlace) => {
   });
 });
 
+actualizarCabeceraSesion();
 navegar(vistaActual);

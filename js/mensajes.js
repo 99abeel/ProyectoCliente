@@ -9,7 +9,11 @@ function crearElemento(etiqueta, clase = '', texto = '') {
   return elemento;
 }
 
-export function renderMensajes(contenedor, mensajes, { onBorrar, mensajeError = '' }) {
+export function renderMensajes(
+  contenedor,
+  mensajes,
+  { onBorrar, mensajeError = '', haySesion = false }
+) {
   contenedor.replaceChildren();
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
@@ -30,13 +34,22 @@ export function renderMensajes(contenedor, mensajes, { onBorrar, mensajeError = 
     avisoError.hidden = true;
   }
 
+  const avisoSesion = crearElemento(
+    'div',
+    'aviso-sesion',
+    'Inicia sesión para poder borrar mensajes enviados.'
+  );
+  if (haySesion) {
+    avisoSesion.hidden = true;
+  }
+
   if (mensajes.length === 0) {
     const vacio = crearElemento(
       'div',
       'estado-vacio',
       'Todavía no has enviado ningún mensaje. Puedes escribirnos desde la pestaña Contacto.'
     );
-    contenedor.append(cabecera, avisoError, vacio);
+    contenedor.append(cabecera, avisoError, avisoSesion, vacio);
     return;
   }
 
@@ -66,14 +79,18 @@ export function renderMensajes(contenedor, mensajes, { onBorrar, mensajeError = 
 
     const textoMensaje = crearElemento('p', 'mensaje-cuerpo', item.mensaje);
 
-    const acciones = crearElemento('div', 'acciones-tarjeta');
-    const btnBorrar = crearElemento('button', 'btn btn-peligro btn-pequeno', 'Borrar');
-    btnBorrar.type = 'button';
-    btnBorrar.dataset.accion = 'borrar';
-    btnBorrar.dataset.id = String(item.id);
-    acciones.append(btnBorrar);
+    tarjeta.append(meta, info, textoMensaje);
 
-    tarjeta.append(meta, info, textoMensaje, acciones);
+    if (haySesion) {
+      const acciones = crearElemento('div', 'acciones-tarjeta');
+      const btnBorrar = crearElemento('button', 'btn btn-peligro btn-pequeno', 'Borrar');
+      btnBorrar.type = 'button';
+      btnBorrar.dataset.accion = 'borrar';
+      btnBorrar.dataset.id = String(item.id);
+      acciones.append(btnBorrar);
+      tarjeta.append(acciones);
+    }
+
     grid.append(tarjeta);
   });
 
@@ -88,5 +105,5 @@ export function renderMensajes(contenedor, mensajes, { onBorrar, mensajeError = 
     }
   });
 
-  contenedor.append(cabecera, avisoError, grid);
+  contenedor.append(cabecera, avisoError, avisoSesion, grid);
 }
