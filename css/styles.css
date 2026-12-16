@@ -618,3 +618,170 @@ body {
 .estado-vacio .btn {
   margin-top: 16px;
 }
+
+/* Sala de Juego */
+.detalle-acciones {
+  margin-bottom: 20px;
+}
+
+.sala-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.sala-panel-personaje {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background-color: var(--color-surface-container);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.sala-panel-personaje h2 {
+  font-size: 1.2rem;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.sala-atributos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sala-atributos > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-btn);
+}
+
+.sala-atributos dt {
+  color: var(--color-on-surface-variant);
+  font-size: 0.9rem;
+}
+
+.sala-atributos dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-peligro {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.sala-principal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sala-narracion {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background-color: var(--color-surface-container);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.sala-narracion h2 {
+  font-size: 1.25rem;
+}
+
+.sala-sinopsis {
+  color: var(--color-on-surface-variant);
+}
+
+.sala-aviso-caido {
+  padding: 12px 16px;
+  background-color: var(--color-error-bg);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-btn);
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.sala-historial {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.entrada-historial {
+  padding: 10px 12px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-border);
+  border-radius: var(--radius-btn);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.entrada-exito {
+  border-left-color: var(--color-exito);
+}
+
+.entrada-fallo {
+  border-left-color: var(--color-error);
+}
+
+.entrada-dado {
+  border-left-color: var(--color-secondary);
+}
+
+.entrada-sistema {
+  border-left-color: var(--color-primary);
+  color: var(--color-on-surface-variant);
+}
+
+.sala-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background-color: var(--color-surface-container);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.sala-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sala-grupo h3 {
+  width: 100%;
+  font-size: 0.95rem;
+  color: var(--color-on-surface-variant);
+}
+
+.sala-grupo .btn-secundario {
+  margin-bottom: 0;
+}
+
+.sala-dados .btn {
+  min-width: 52px;
+}
+
+@media (max-width: 760px) {
+  .sala-layout {
+    grid-template-columns: 1fr;
+  }
+}

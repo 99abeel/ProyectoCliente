@@ -33,3 +33,15 @@ asignado (personajeId obligatorio) en las campañas, con rangos de validación p
 personaje: nombre 3–50, nivel 1–20, HP 1–999 y atributos 1–20.
 Ayuda de la IA: comparó pestañas frente a rutas separadas y redirección a la ficha frente
 a quedarse en el formulario; revisó los campos y rangos reales de db.json.
+
+2026-12-16 · Hito 4 · Trozo 4 · Sala de Juego con dados
+El estudio eligió una sala pública con selector en #/sala y ruta directa #/sala/:id
+enlazada desde un botón «Jugar» del detalle de campaña; historial de tiradas en memoria
+y PATCH a campanas.ultimaAccion y personajes.hp al decidir, sin aplicar cambios en
+pantalla si falla el PATCH; los 6 dados clásicos (d4–d20) con modificadores
+floor((atributo - 10) / 2) y decisiones fijas (Explorar, Atacar, Investigar, Descansar)
+que tiran 1d20 + modificador contra CD 10/13/16 según la dificultad (Fácil/Media/Difícil);
+si el HP llega a 0 el personaje cae y solo queda activo «Descansar».
+Ayuda de la IA: comparó ruta directa frente a solo selector, PATCH parcial frente a
+colección nueva y decisiones con tirada frente a dados libres; revisó las fórmulas de
+modificadores y las CDs.

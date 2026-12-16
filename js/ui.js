@@ -161,6 +161,11 @@ export function renderDetalle(contenedor, campana, personaje, onVolver, campanas
     onVolver();
   });
 
+  const acciones = crearElemento('div', 'acciones-formulario detalle-acciones');
+  const enlaceJugar = crearElemento('a', 'btn btn-primario', 'Jugar');
+  enlaceJugar.href = `#/sala/${encodeURIComponent(campana.id)}`;
+  acciones.append(btnVolver, enlaceJugar);
+
   const panel = crearElemento('article', 'detalle-panel');
 
   const meta = crearElemento('div', 'card-meta');
@@ -209,7 +214,7 @@ export function renderDetalle(contenedor, campana, personaje, onVolver, campanas
 
 
   panel.append(meta, titulo, sinopsis, bloqueDatos, cajaAccion, bloqueOtras);
-  contenedor.append(btnVolver, panel);
+  contenedor.append(acciones, panel);
 }
 
 export function renderCargando(contenedor, mensaje = 'Cargando datos...') {

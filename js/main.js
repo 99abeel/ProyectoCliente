@@ -6,7 +6,6 @@ import {
   renderCargando,
   renderError,
   renderAyuda,
-  renderEnConstruccion,
   renderNoEncontrada
 } from './ui.js';
 import { renderFormularioRegistro } from './registro.js';
@@ -29,6 +28,7 @@ import {
   renderPersonajeNoEncontrado
 } from './personajes.js';
 import { renderVistaCrear } from './crear.js';
+import { renderSelectorSala, renderSalaJuego, renderSalaNoEncontrada } from './sala.js';
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-ruta]');
@@ -365,12 +365,39 @@ function mostrarCrear() {
   });
 }
 
-function mostrarSala() {
-  renderEnConstruccion(
-    app,
-    'Sala de Juego',
-    'La sala de juego interactiva llegará en un trozo posterior del hito 4.'
-  );
+async function mostrarSala() {
+  renderCargando(app, 'Cargando campañas para jugar...');
+  try {
+    const campanas = await obtenerTodos('campanas');
+    renderSelectorSala(app, campanas, (id) => {
+      router.navegar(`/sala/${id}`);
+    });
+  } catch {
+    renderError(
+      app,
+      'No se pudieron cargar las campañas para la sala de juego. Comprueba que json-server esté en marcha (npm run api).',
+      () => mostrarSala()
+    );
+  }
+}
+
+async function mostrarSalaJuego(idCampana) {
+  renderCargando(app, 'Cargando la sala de juego...');
+  try {
+    const campana = await obtenerPorId('campanas', idCampana);
+    const personaje = await obtenerPorId('personajes', campana.personajeId);
+    renderSalaJuego(app, { campana, personaje });
+  } catch (error) {
+    if (error.status === 404) {
+      renderSalaNoEncontrada(app);
+      return;
+    }
+    renderError(
+      app,
+      'No se pudo cargar la sala de juego. Comprueba que el servidor esté activo.',
+      () => mostrarSalaJuego(idCampana)
+    );
+  }
 }
 
 function mostrarNoEncontrada() {
@@ -385,6 +412,7 @@ function registrarRutas() {
     .registrar('/personajes/:id', ({ params }) => mostrarDetallePersonaje(params.id))
     .registrar('/crear', () => mostrarCrear(), { protegida: true })
     .registrar('/sala', () => mostrarSala())
+    .registrar('/sala/:id', ({ params }) => mostrarSalaJuego(params.id))
     .registrar('/usuarios', () => mostrarUsuarios(), { protegida: true })
     .registrar(
       '/usuarios/:id/editar',
