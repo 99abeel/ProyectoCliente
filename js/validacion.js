@@ -124,3 +124,53 @@ export function validarMensaje(valor, min = 10, max = 500) {
   }
   return null;
 }
+
+export function validarTextoObligatorio(valor, { etiqueta, min, max }) {
+  const texto = valor.trim();
+  if (!texto) {
+    return `El campo «${etiqueta}» es obligatorio.`;
+  }
+  if (texto.length < min || texto.length > max) {
+    return `El campo «${etiqueta}» debe tener entre ${min} y ${max} caracteres.`;
+  }
+  return null;
+}
+
+export function validarTextoOpcional(valor, { etiqueta, max }) {
+  const texto = valor.trim();
+  if (texto.length > max) {
+    return `El campo «${etiqueta}» no puede superar los ${max} caracteres.`;
+  }
+  return null;
+}
+
+export function validarEnteroEnRango(valor, { etiqueta, min, max }) {
+  const texto = String(valor ?? '').trim();
+  if (!texto) {
+    return `El campo «${etiqueta}» es obligatorio.`;
+  }
+  const numero = Number(texto);
+  if (!Number.isInteger(numero)) {
+    return `El campo «${etiqueta}» debe ser un número entero.`;
+  }
+  if (numero < min || numero > max) {
+    return `El campo «${etiqueta}» debe estar entre ${min} y ${max}.`;
+  }
+  return null;
+}
+
+export function validarSeleccion(valor, { etiqueta }) {
+  if (!valor) {
+    return `Selecciona ${etiqueta}.`;
+  }
+  return null;
+}
+
+export function validarRangoNumerico(minimo, maximo, etiqueta) {
+  const numeroMinimo = Number(minimo);
+  const numeroMaximo = Number(maximo);
+  if (Number.isFinite(numeroMinimo) && Number.isFinite(numeroMaximo) && numeroMinimo > numeroMaximo) {
+    return `El campo «${etiqueta}»: el valor mínimo no puede ser mayor que el máximo.`;
+  }
+  return null;
+}

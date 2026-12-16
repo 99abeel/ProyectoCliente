@@ -28,6 +28,7 @@ import {
   renderDetallePersonaje,
   renderPersonajeNoEncontrado
 } from './personajes.js';
+import { renderVistaCrear } from './crear.js';
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-ruta]');
@@ -358,11 +359,10 @@ async function mostrarDetallePersonaje(idPersonaje) {
 }
 
 function mostrarCrear() {
-  renderEnConstruccion(
-    app,
-    'Crear Nueva Aventura o Personaje',
-    'El formulario de creación llegará en un trozo posterior del hito 4.'
-  );
+  renderVistaCrear(app, {
+    onVerPersonaje: (id) => router.navegar(`/personajes/${id}`),
+    onVerCampana: (id) => router.navegar(`/campanas/${id}`)
+  });
 }
 
 function mostrarSala() {

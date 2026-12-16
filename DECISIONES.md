@@ -24,3 +24,12 @@ ficha en ruta propia #/personajes/:id, igual que #/campanas/:id, para poder reca
 compartirla y volver con el botón atrás aunque implique una petición más a la API.
 Ayuda de la IA: comparó acceso público frente a protegido y ruta propia frente a panel
 dentro de la galería, con el coste de cada opción.
+
+2026-12-16 · Hito 4 · Trozo 3 · Crear personaje o nueva campaña
+El estudio eligió una sola vista #/crear con pestañas «Personaje» y «Campaña», sin rutas
+nuevas; redirigir a la ficha del registro recién creado (#/personajes/:id o
+#/campanas/:id) para comprobar que se guardó de verdad en json-server; y exigir un héroe
+asignado (personajeId obligatorio) en las campañas, con rangos de validación para el
+personaje: nombre 3–50, nivel 1–20, HP 1–999 y atributos 1–20.
+Ayuda de la IA: comparó pestañas frente a rutas separadas y redirección a la ficha frente
+a quedarse en el formulario; revisó los campos y rangos reales de db.json.
