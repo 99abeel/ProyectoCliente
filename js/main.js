@@ -23,6 +23,11 @@ import {
   limpiarDestinoPendiente
 } from './sesion.js';
 import { Router } from './router.js';
+import {
+  renderGaleriaPersonajes,
+  renderDetallePersonaje,
+  renderPersonajeNoEncontrado
+} from './personajes.js';
 
 const app = document.querySelector('#app');
 const enlacesMenu = document.querySelectorAll('[data-ruta]');
@@ -320,12 +325,36 @@ function mostrarLogin() {
   });
 }
 
-function mostrarPersonajes() {
-  renderEnConstruccion(
-    app,
-    'Mis Personajes',
-    'La galería de personajes llegará en el siguiente trozo del hito 4.'
-  );
+async function mostrarPersonajes() {
+  renderCargando(app, 'Cargando personajes...');
+  try {
+    const personajes = await obtenerTodos('personajes');
+    renderGaleriaPersonajes(app, personajes);
+  } catch {
+    renderError(
+      app,
+      'No se pudieron cargar los personajes. Comprueba que json-server esté en marcha (npm run api).',
+      () => mostrarPersonajes()
+    );
+  }
+}
+
+async function mostrarDetallePersonaje(idPersonaje) {
+  renderCargando(app, 'Cargando ficha del personaje...');
+  try {
+    const personaje = await obtenerPorId('personajes', idPersonaje);
+    renderDetallePersonaje(app, personaje);
+  } catch (error) {
+    if (error.status === 404) {
+      renderPersonajeNoEncontrado(app);
+      return;
+    }
+    renderError(
+      app,
+      'No se pudo cargar la ficha del personaje. Comprueba que el servidor esté activo.',
+      () => mostrarDetallePersonaje(idPersonaje)
+    );
+  }
 }
 
 function mostrarCrear() {
@@ -353,6 +382,7 @@ function registrarRutas() {
     .registrar('/campanas', () => mostrarListado())
     .registrar('/campanas/:id', ({ params }) => mostrarDetalle(params.id))
     .registrar('/personajes', () => mostrarPersonajes())
+    .registrar('/personajes/:id', ({ params }) => mostrarDetallePersonaje(params.id))
     .registrar('/crear', () => mostrarCrear(), { protegida: true })
     .registrar('/sala', () => mostrarSala())
     .registrar('/usuarios', () => mostrarUsuarios(), { protegida: true })

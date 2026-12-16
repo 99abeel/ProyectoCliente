@@ -20,7 +20,9 @@ export async function obtenerPorId(coleccion, id) {
   });
 
   if (!respuesta.ok) {
-    throw new Error(`Error ${respuesta.status} al obtener el registro ${id} de ${coleccion}.`);
+    const error = new Error(`Error ${respuesta.status} al obtener el registro ${id} de ${coleccion}.`);
+    error.status = respuesta.status;
+    throw error;
   }
 
   return respuesta.json();

@@ -15,3 +15,12 @@ formulario.
 Ayuda de la IA: comparó hash frente a History API con el límite de Live Server, el
 acoplamiento del router con la sesión, la pérdida del destino al recargar y el conflicto
 de permisos de #/registro al editar.
+
+2026-12-16 · Hito 4 · Trozo 2 · Galería y ficha de personajes
+El estudio confirmó dejar #/personajes y #/personajes/:id públicas, como Campañas,
+porque los personajes de db.json no tienen usuarioId y son los héroes que ya aparecen
+en las campañas, reservando la protección para crear o gestionar datos; y mostrar la
+ficha en ruta propia #/personajes/:id, igual que #/campanas/:id, para poder recargarla,
+compartirla y volver con el botón atrás aunque implique una petición más a la API.
+Ayuda de la IA: comparó acceso público frente a protegido y ruta propia frente a panel
+dentro de la galería, con el coste de cada opción.
