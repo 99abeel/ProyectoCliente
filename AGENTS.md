@@ -4,8 +4,8 @@ Aplicación web cliente de temática Dungeons & Dragons desarrollada con HTML, C
 
 ## Proyecto y estructura
 
-- `index.html`, `personajes.html`, `crear.html`, `sala.html`: vistas de la aplicación.
-- `js/`: lógica modular en JavaScript (`almacen.js`, `validacion.js`, `registro.js`, `contacto.js`, `usuarios.js`, `mensajes.js`, `filtro.js`, `sesion.js`, `ui.js`, `main.js`).
+- `index.html`: única entrada HTML de la SPA; carga `js/main.js` y pinta las vistas en `#app` según la ruta hash (`#/...`).
+- `js/`: lógica modular en JavaScript (`almacen.js`, `validacion.js`, `registro.js`, `contacto.js`, `usuarios.js`, `mensajes.js`, `filtro.js`, `sesion.js`, `router.js`, `ui.js`, `personajes.js`, `crear.js`, `sala.js`, `main.js`).
 - `css/styles.css`: estilos de la interfaz.
 - `db.json` y `ayuda.txt`: datos de la API falsa (`json-server` en `http://localhost:3000`) y texto de ayuda.
 

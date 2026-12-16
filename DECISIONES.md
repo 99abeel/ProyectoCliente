@@ -45,3 +45,16 @@ si el HP llega a 0 el personaje cae y solo queda activo «Descansar».
 Ayuda de la IA: comparó ruta directa frente a solo selector, PATCH parcial frente a
 colección nueva y decisiones con tirada frente a dados libres; revisó las fórmulas de
 modificadores y las CDs.
+
+## Hito 4 · Orientación a objetos en `class Router`
+
+- `class Router` define una clase con constructor que recibe sus dependencias
+  (`obtenerSesion`, callbacks y rutas por defecto) mediante un objeto de configuración,
+  sin acoplarse a `sesion.js`.
+- Los campos y métodos privados (`#rutas`, `#obtenerSesion`, `#resolver`,
+  `#buscarRuta`, `#normalizar`...) encapsulan el estado interno; solo `registrar`,
+  `iniciar` y `navegar` forman la interfaz pública.
+- `this` da acceso al estado de la instancia y `registrar` devuelve `this` para
+  encadenar llamadas en `main.js`.
+- No se usan herencia ni miembros `static`: la reutilización se hace por composición
+  e inyección de dependencias. El resto de módulos usa funciones exportadas.

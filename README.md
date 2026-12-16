@@ -33,32 +33,35 @@ Tareas del proyecto divididas por prioridad y ordenadas según el hito en el que
 | [x] | **8 (Alta)** | `US-08` | API REST con `json-server` y asincronía | Montar `db.json`, reescribir `almacen.js` con `fetch` + `async/await`, añadir estados visibles (cargando, vacío, error) y cargar `ayuda.txt` con `response.text()`. | Hito 3 |
 | [x] | **9 (Alta)** | `US-09` | Búsqueda, filtro y ordenación | Combinar buscador por texto, filtro por dificultad y ordenación en Campañas resolviéndolo en el servidor con `URLSearchParams`. | Hito 3 |
 | [x] | **10 (Alta)** | `US-10` | Inicio de sesión simulado | Formulario de acceso sin contraseña contra `json-server`, sesión en `sessionStorage`, cabecera dinámica y acciones condicionadas a iniciar sesión. | Hito 3 |
+| [x] | **11 (Alta)** | `US-11` | Enrutador SPA y rutas protegidas | Crear `js/router.js` con rutas hash, parámetros `:id`, protección por sesión y destino pendiente en `sessionStorage`. | Hito 4 |
+| [x] | **12 (Alta)** | `US-12` | Galería y ficha de personajes | Mostrar la galería de personajes en `#/personajes` y su ficha recargable en `#/personajes/:id`. | Hito 4 |
+| [x] | **13 (Alta)** | `US-13` | Crear personaje o campaña | Implementar `#/crear` con pestañas accesibles, validación en tiempo real y guardado en `json-server` con redirección a la ficha creada. | Hito 4 |
+| [x] | **14 (Alta)** | `US-14` | Sala de Juego con dados y persistencia | Añadir `#/sala` y `#/sala/:id` con panel del personaje, narración, decisiones, dados virtuales y guardado de HP y última acción. | Hito 4 |
 
 ---
 
 ### 2. Mapa de Pantallas
 
-La web tiene **5 vistas principales** a las que se entra desde el menú superior:
+La aplicación funciona como una **SPA con rutas hash** (`#/...`) a partir de un único `index.html`. Estas son las pantallas principales a las que se entra desde el menú superior:
 
-1. **Inicio / Dashboard (`index.html`)**
-   - **Para qué sirve:** Es la pantalla principal y el resumen general de las aventuras.
-   - **Qué se ve:** Un resumen rápido del estado del jugador y el **listado de campañas** (tarjetas con título, ambientación, nivel recomendado, estado y botón para entrar).
+1. **Campañas (`#/campanas` y `#/campanas/:id`)**
+   - **Para qué sirve:** Ver el listado de aventuras y consultar la ficha de cada una antes o mientras se juega.
+   - **Qué se ve:** Tarjetas con título, ambientación, nivel recomendado, estado y botón para entrar; en el detalle, título completo, sinopsis, dificultad, duración aproximada, personaje asignado, última acción y botón «Jugar».
 
-2. **Detalle de Campaña (Subvista dentro de Inicio)**
-   - **Para qué sirve:** Ver toda la info de una aventura concreta antes o mientras la juegas.
-   - **Qué se ve:** Título completo, sinopsis larga, dificultad, duración aproximada, nombre y clase del personaje asignado y el historial de las últimas acciones.
-
-3. **Mis Personajes (`personajes.html`)**
-   - **Para qué sirve:** Ver y gestionar tus personajes jugables.
+2. **Mis Personajes (`#/personajes` y `#/personajes/:id`)**
+   - **Para qué sirve:** Ver y consultar tus personajes jugables.
    - **Qué se ve:** Galería con el icono de clase, nombre, raza (Elfo, Enano, Humano, Tiefling...), clase (Guerrero, Mago, Pícaro, Clérigo...), nivel y puntos de vida (HP), más su vista de detalle con los 6 atributos base.
 
-4. **Nueva Aventura / Crear Personaje (`crear.html`)**
-   - **Para qué sirve:** Añadir nuevos personajes o partidas al sistema.
-   - **Qué se ve:** Formularios con validación en tiempo real para crear un personaje desde cero o montar una campaña nueva asignándole un héroe.
+3. **Nueva Aventura (`#/crear`, requiere sesión)**
+   - **Para qué sirve:** Añadir nuevos personajes o campañas al sistema.
+   - **Qué se ve:** Dos pestañas con validación en tiempo real para crear un personaje desde cero o montar una campaña nueva asignándole un héroe.
 
-5. **Sala de Juego (`sala.html`)**
-   - **Para qué sirve:** Es donde se juega realmente la partida en solitario.
-   - **Qué se ve:** Un panel lateral con los datos del personaje activo (vida, clase, modificadores), un panel central con la narración de la partida y una barra abajo con botones de decisión y los dados virtuales.
+4. **Sala de Juego (`#/sala` y `#/sala/:id`)**
+   - **Para qué sirve:** Es donde se juega la partida en solitario.
+   - **Qué se ve:** Un panel lateral con los datos del personaje activo (vida, clase, modificadores), un panel central con la narración y el historial de la sesión, y una barra inferior con botones de decisión y los dados virtuales.
+
+5. **Gestión, cuenta y ayuda (`#/usuarios`, `#/usuarios/:id/editar`, `#/mensajes`, `#/contacto`, `#/registro`, `#/login`, `#/ayuda`)**
+   - **Para qué sirve:** Registrarse e iniciar sesión, gestionar usuarios y mensajes (con sesión iniciada), enviar consultas y leer la guía rápida.
 
 ---
 
@@ -144,3 +147,46 @@ export async function crear(coleccion, dato) {
 - **Comparación con `ayuda.txt`:**
   - **URL:** `GET ./ayuda.txt`, sin parámetros ni cuerpo.
   - **Respuesta:** llega como **texto plano** (`text/plain`), así que en `almacen.js` se lee con `respuesta.text()` en lugar de `respuesta.json()` y se muestra tal cual en la pestaña Ayuda.
+
+---
+
+## Hito 4 · SPA con rutas hash, vistas nuevas y Sala de Juego
+
+### 1. Resumen de la SPA
+
+- La aplicación pasa a tener una **única entrada `index.html`** que carga `js/main.js` como módulo. Al navegar no se recarga la página: cambia el hash de la URL (`#/...`) y `js/router.js` decide qué vista se pinta en `#app`.
+- `Router` registra rutas fijas, rutas con parámetros (`:id`) y una ruta comodín `*` para páginas no encontradas. Antes de ejecutar una ruta protegida comprueba la sesión: si no hay sesión redirige a `#/login` y guarda el destino pendiente en `sessionStorage` para volver a él tras iniciar sesión.
+- Los enlaces de navegación son `<a href="#/...">` reales y las acciones que nacen de botones o formularios usan `router.navegar(...)`.
+- Cada vista gestiona sus propios estados de carga, vacío y error con botón «Reintentar». Los formularios mantienen la validación accesible y los datos se guardan en `json-server`.
+- Las decisiones de diseño del hito están registradas en `DECISIONES.md`.
+
+### 2. Mapa de rutas
+
+| Ruta | Vista | ¿Pide sesión? |
+| :--- | :--- | :--- |
+| `#/campanas` | Listado de campañas con búsqueda, filtro y ordenación (ruta por defecto) | No |
+| `#/campanas/:id` | Detalle de campaña con sinopsis, datos, última acción y botón «Jugar» | No |
+| `#/personajes` | Galería de personajes | No |
+| `#/personajes/:id` | Ficha de personaje con sus 6 atributos | No |
+| `#/crear` | Crear personaje o nueva campaña con pestañas | **Sí** |
+| `#/sala` | Selector de campaña para entrar a jugar | No |
+| `#/sala/:id` | Sala de Juego con panel del héroe, narración, decisiones y dados | No |
+| `#/usuarios` | Listado de usuarios registrados | **Sí** |
+| `#/usuarios/:id/editar` | Edición de un usuario | **Sí** |
+| `#/mensajes` | Mensajes enviados | **Sí** |
+| `#/registro` | Registro de usuario | No |
+| `#/contacto` | Formulario de contacto | No |
+| `#/ayuda` | Ayuda cargada desde `ayuda.txt` | No |
+| `#/login` | Inicio de sesión simulado | No |
+| `#/` | Redirige a `#/campanas` | No |
+| `*` | Página no encontrada | No |
+
+Las rutas marcadas con **Sí** redirigen a `#/login` cuando no hay sesión iniciada y recuperan el destino pendiente después de entrar.
+
+### 3. Qué he hecho en el Hito 4
+
+- **Enrutador SPA (`js/router.js`)**: rutas hash, parámetros `:id`, protección por sesión, destino pendiente en `sessionStorage` y ruta comodín.
+- **Galería y ficha de personajes (`js/personajes.js`)**: tarjetas con emblema de clase, nivel, HP y raza; ficha recargable en `#/personajes/:id` con atributos y estado de personaje no encontrado.
+- **Crear personaje o campaña (`js/crear.js`)**: vista `#/crear` con pestañas accesibles, validación en `blur`/`input`/`submit`, foco en el primer error, carga de héroes y ambientaciones, y redirección a la ficha recién creada tras el `POST`.
+- **Sala de Juego (`js/sala.js`)**: selector de campaña, panel del personaje con modificadores, narración e historial en memoria, decisiones ligadas a atributos contra CD 10/13/16, dados d4–d20, descanso curativo y aviso de personaje caído. Al decidir se actualizan con `PATCH` el `hp` del personaje y la `ultimaAccion` de la campaña, sin cambiar la pantalla si la API falla.
+- **Estilos y accesibilidad (`css/styles.css`)**: pestañas, formularios, galería, ficha y layout responsive de la sala reutilizando las variables y componentes existentes.

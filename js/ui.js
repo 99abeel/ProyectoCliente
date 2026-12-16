@@ -263,18 +263,6 @@ export function renderAyuda(contenedor, textoAyuda) {
   contenedor.append(cabecera, panel);
 }
 
-export function renderEnConstruccion(contenedor, titulo, descripcion) {
-  contenedor.replaceChildren();
-
-  const cabecera = crearElemento('div', 'cabecera-seccion');
-  cabecera.append(
-    crearElemento('h1', '', titulo),
-    crearElemento('p', '', descripcion)
-  );
-
-  contenedor.append(cabecera);
-}
-
 export function renderNoEncontrada(contenedor, onVolver) {
   contenedor.replaceChildren();
 
