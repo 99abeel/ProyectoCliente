@@ -51,7 +51,8 @@ body {
 .navbar-links {
   list-style: none;
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .navbar-links a {

@@ -269,3 +269,21 @@ export function renderEnConstruccion(contenedor, titulo, descripcion) {
 
   contenedor.append(cabecera);
 }
+
+export function renderNoEncontrada(contenedor, onVolver) {
+  contenedor.replaceChildren();
+
+  const cabecera = crearElemento('div', 'cabecera-seccion');
+  cabecera.append(
+    crearElemento('h1', '', 'Página no encontrada'),
+    crearElemento('p', '', 'La ruta que buscas no existe o ha cambiado de sitio.')
+  );
+
+  const btnVolver = crearElemento('button', 'btn btn-primario', 'Volver a Campañas');
+  btnVolver.type = 'button';
+  btnVolver.addEventListener('click', () => {
+    onVolver();
+  });
+
+  contenedor.append(cabecera, btnVolver);
+}

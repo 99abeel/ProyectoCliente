@@ -2,6 +2,7 @@ import { obtenerTodos } from './almacen.js';
 import { validarUsuario, validarEmail } from './validacion.js';
 
 const CLAVE_SESION = 'dnd_sesion';
+const CLAVE_DESTINO_PENDIENTE = 'dnd_destino_pendiente';
 
 function crearElemento(etiqueta, clase = '', texto = '') {
   const elemento = document.createElement(etiqueta);
@@ -35,6 +36,24 @@ export function cerrarSesion() {
   sessionStorage.removeItem(CLAVE_SESION);
 }
 
+export function guardarDestinoPendiente(ruta) {
+  sessionStorage.setItem(CLAVE_DESTINO_PENDIENTE, ruta);
+}
+
+export function obtenerDestinoPendiente() {
+  return sessionStorage.getItem(CLAVE_DESTINO_PENDIENTE);
+}
+
+export function limpiarDestinoPendiente() {
+  sessionStorage.removeItem(CLAVE_DESTINO_PENDIENTE);
+}
+
+export function consumirDestinoPendiente() {
+  const ruta = obtenerDestinoPendiente();
+  limpiarDestinoPendiente();
+  return ruta;
+}
+
 function crearCampo({ id, nombre, etiqueta, tipo, atributos = {} }) {
   const grupo = crearElemento('div', 'campo-formulario');
 
@@ -61,7 +80,7 @@ function crearCampo({ id, nombre, etiqueta, tipo, atributos = {} }) {
   return { grupo, input, error };
 }
 
-export function renderFormularioLogin(contenedor, { onLoginExito }) {
+export function renderFormularioLogin(contenedor, { onLoginExito, aviso = '' }) {
   contenedor.replaceChildren();
 
   const cabecera = crearElemento('div', 'cabecera-seccion');
@@ -73,6 +92,11 @@ export function renderFormularioLogin(contenedor, { onLoginExito }) {
       'Accede con tu nombre de usuario y correo registrados para gestionar usuarios y mensajes.'
     )
   );
+
+  const avisoSesion = crearElemento('div', 'aviso-sesion', aviso);
+  if (!aviso) {
+    avisoSesion.hidden = true;
+  }
 
   const avisoError = crearElemento('div', 'mensaje-error-general');
   avisoError.setAttribute('role', 'alert');
@@ -209,5 +233,5 @@ export function renderFormularioLogin(contenedor, { onLoginExito }) {
   });
 
   formulario.append(campoUsuario.grupo, campoEmail.grupo, acciones);
-  contenedor.append(cabecera, avisoError, formulario);
+  contenedor.append(cabecera, avisoSesion, avisoError, formulario);
 }

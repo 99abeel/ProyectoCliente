@@ -5,24 +5,67 @@ import {
   renderDetalle,
   renderCargando,
   renderError,
-  renderAyuda
+  renderAyuda,
+  renderEnConstruccion,
+  renderNoEncontrada
 } from './ui.js';
 import { renderFormularioRegistro } from './registro.js';
 import { renderUsuarios } from './usuarios.js';
 import { renderFormularioContacto } from './contacto.js';
 import { renderMensajes } from './mensajes.js';
-import { obtenerSesion, cerrarSesion, renderFormularioLogin } from './sesion.js';
+import {
+  obtenerSesion,
+  cerrarSesion,
+  renderFormularioLogin,
+  guardarDestinoPendiente,
+  obtenerDestinoPendiente,
+  consumirDestinoPendiente,
+  limpiarDestinoPendiente
+} from './sesion.js';
+import { Router } from './router.js';
 
 const app = document.querySelector('#app');
-const enlacesMenu = document.querySelectorAll('[data-vista]');
+const enlacesMenu = document.querySelectorAll('[data-ruta]');
 const zonaSesion = document.querySelector('#zona-sesion');
 
-let vistaActual = 'campanas';
-let usuarioEnEdicion = null;
 let textoBusqueda = '';
 let dificultadActual = 'Todas';
 let ordenActual = '';
 let ultimaPeticionCampanas = 0;
+let rutaAnterior = null;
+
+const router = new Router({
+  obtenerSesion,
+  rutaPorDefecto: '/campanas',
+  rutaLogin: '/login',
+  alCambiarRuta: manejarCambioDeRuta,
+  alDenegarAcceso: guardarDestinoPendiente
+});
+
+function manejarCambioDeRuta(ruta) {
+  actualizarMenuActivo(ruta);
+
+  if (rutaAnterior === '/login' && ruta !== '/login' && !obtenerSesion()) {
+    limpiarDestinoPendiente();
+  }
+
+  rutaAnterior = ruta;
+}
+
+function actualizarMenuActivo(ruta) {
+  const seccion = `/${ruta.split('/').filter(Boolean)[0] || ''}`;
+
+  enlacesMenu.forEach((enlace) => {
+    const activo = enlace.dataset.ruta === seccion;
+    enlace.classList.toggle('activo', activo);
+
+    if (activo) {
+      enlace.setAttribute('aria-current', 'page');
+    } else {
+      enlace.removeAttribute('aria-current');
+    }
+  });
+}
 
 function actualizarCabeceraSesion() {
   zonaSesion.replaceChildren();
@@ -39,9 +82,8 @@ function actualizarCabeceraSesion() {
     btnSalir.textContent = 'Cerrar sesión';
     btnSalir.addEventListener('click', () => {
       cerrarSesion();
-      usuarioEnEdicion = null;
       actualizarCabeceraSesion();
-      navegar(vistaActual === 'login' ? 'campanas' : vistaActual);
+      router.navegar('/campanas');
     });
 
     zonaSesion.append(saludo, btnSalir);
@@ -53,19 +95,10 @@ function actualizarCabeceraSesion() {
   btnEntrar.className = 'btn btn-primario btn-pequeno';
   btnEntrar.textContent = 'Iniciar sesión';
   btnEntrar.addEventListener('click', () => {
-    navegar('login');
+    router.navegar('/login');
   });
 
   zonaSesion.append(btnEntrar);
-}
-
-function actualizarMenuActivo(vista) {
-  enlacesMenu.forEach((enlace) => {
-    if (enlace.classList.contains('navbar-logo')) {
-      return;
-    }
-    enlace.classList.toggle('activo', enlace.dataset.vista === vista);
-  });
 }
 
 async function cargarCampanas(zonaResultados) {
@@ -90,7 +123,9 @@ async function cargarCampanas(zonaResultados) {
     if (idPeticion !== ultimaPeticionCampanas) {
       return;
     }
-    renderTarjetasCampanas(zonaResultados, campanas, mostrarDetalle);
+    renderTarjetasCampanas(zonaResultados, campanas, (id) => {
+      router.navegar(`/campanas/${id}`);
+    });
   } catch {
     if (idPeticion !== ultimaPeticionCampanas) {
       return;
@@ -127,7 +162,7 @@ async function mostrarDetalle(idCampana) {
       obtenerPorId('personajes', campana.personajeId),
       obtenerTodos('campanas')
     ]);
-    renderDetalle(app, campana, personaje, mostrarListado, campanas);
+    renderDetalle(app, campana, personaje, () => router.navegar('/campanas'), campanas);
   } catch {
     renderError(
       app,
@@ -139,17 +174,34 @@ async function mostrarDetalle(idCampana) {
 
 function mostrarRegistro(mensajeExito = '') {
   renderFormularioRegistro(app, {
-    usuarioAEditar: usuarioEnEdicion,
     mensajeExito,
     onGuardado: (textoExito) => {
-      usuarioEnEdicion = null;
       mostrarRegistro(textoExito);
-    },
-    onCancelarEdicion: () => {
-      usuarioEnEdicion = null;
-      mostrarRegistro();
     }
   });
+}
+
+async function mostrarEditarUsuario(id, mensajeExito = '') {
+  renderCargando(app, 'Cargando usuario...');
+  try {
+    const usuario = await obtenerPorId('usuarios', id);
+    renderFormularioRegistro(app, {
+      usuarioAEditar: usuario,
+      mensajeExito,
+      onGuardado: (textoExito) => {
+        mostrarEditarUsuario(id, textoExito);
+      },
+      onCancelarEdicion: () => {
+        router.navegar('/usuarios');
+      }
+    });
+  } catch {
+    renderError(
+      app,
+      'No se pudo cargar el usuario para editar. Comprueba que el servidor esté activo.',
+      () => mostrarEditarUsuario(id)
+    );
+  }
 }
 
 function pintarUsuarios(usuarios, mensajeError = '') {
@@ -157,17 +209,8 @@ function pintarUsuarios(usuarios, mensajeError = '') {
   renderUsuarios(app, usuarios, {
     mensajeError,
     haySesion,
-    onEditar: async (id) => {
-      try {
-        const usuario = await obtenerPorId('usuarios', id);
-        usuarioEnEdicion = usuario;
-        navegar('registro');
-      } catch {
-        pintarUsuarios(
-          usuarios,
-          'No se pudo cargar el usuario para editar porque el servidor no responde.'
-        );
-      }
+    onEditar: (id) => {
+      router.navegar(`/usuarios/${id}/editar`);
     },
     onBorrar: async (id) => {
       const usuario = usuarios.find((u) => u.id === id);
@@ -180,9 +223,6 @@ function pintarUsuarios(usuarios, mensajeError = '') {
       }
       try {
         await borrar('usuarios', id);
-        if (usuarioEnEdicion && usuarioEnEdicion.id === id) {
-          usuarioEnEdicion = null;
-        }
         await mostrarUsuarios();
       } catch {
         pintarUsuarios(
@@ -269,43 +309,66 @@ async function mostrarAyuda() {
 
 function mostrarLogin() {
   renderFormularioLogin(app, {
+    aviso: obtenerDestinoPendiente()
+      ? 'Inicia sesión para acceder a la sección que intentabas abrir.'
+      : '',
     onLoginExito: () => {
       actualizarCabeceraSesion();
-      navegar('campanas');
+      const destino = consumirDestinoPendiente();
+      router.navegar(destino || '/campanas');
     }
   });
 }
 
-function navegar(vista) {
-  vistaActual = vista;
-  actualizarMenuActivo(vistaActual);
-
-  if (vista === 'campanas') {
-    mostrarListado();
-  } else if (vista === 'registro') {
-    mostrarRegistro();
-  } else if (vista === 'usuarios') {
-    mostrarUsuarios();
-  } else if (vista === 'contacto') {
-    mostrarContacto();
-  } else if (vista === 'mensajes') {
-    mostrarMensajes();
-  } else if (vista === 'ayuda') {
-    mostrarAyuda();
-  } else if (vista === 'login') {
-    mostrarLogin();
-  }
+function mostrarPersonajes() {
+  renderEnConstruccion(
+    app,
+    'Mis Personajes',
+    'La galería de personajes llegará en el siguiente trozo del hito 4.'
+  );
 }
 
-enlacesMenu.forEach((enlace) => {
-  enlace.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (enlace.dataset.vista === 'registro') {
-      usuarioEnEdicion = null;
-    }
-    navegar(enlace.dataset.vista);
-  });
-});
+function mostrarCrear() {
+  renderEnConstruccion(
+    app,
+    'Crear Nueva Aventura o Personaje',
+    'El formulario de creación llegará en un trozo posterior del hito 4.'
+  );
+}
 
+function mostrarSala() {
+  renderEnConstruccion(
+    app,
+    'Sala de Juego',
+    'La sala de juego interactiva llegará en un trozo posterior del hito 4.'
+  );
+}
+
+function mostrarNoEncontrada() {
+  renderNoEncontrada(app, () => router.navegar('/campanas'));
+}
+
+function registrarRutas() {
+  router
+    .registrar('/campanas', () => mostrarListado())
+    .registrar('/campanas/:id', ({ params }) => mostrarDetalle(params.id))
+    .registrar('/personajes', () => mostrarPersonajes())
+    .registrar('/crear', () => mostrarCrear(), { protegida: true })
+    .registrar('/sala', () => mostrarSala())
+    .registrar('/usuarios', () => mostrarUsuarios(), { protegida: true })
+    .registrar(
+      '/usuarios/:id/editar',
+      ({ params }) => mostrarEditarUsuario(params.id),
+      { protegida: true }
+    )
+    .registrar('/mensajes', () => mostrarMensajes(), { protegida: true })
+    .registrar('/registro', () => mostrarRegistro())
+    .registrar('/contacto', () => mostrarContacto())
+    .registrar('/ayuda', () => mostrarAyuda())
+    .registrar('/login', () => mostrarLogin())
+    .registrar('*', () => mostrarNoEncontrada());
+}
+
+registrarRutas();
 actualizarCabeceraSesion();
-navegar(vistaActual);
+router.iniciar();
